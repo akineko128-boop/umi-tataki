@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>sprite extract</title>
+<style>
+  body { background: #1c2530; color: #d8e4ee; font-family: Consolas, monospace; padding: 12px; }
+  #status { white-space: pre-wrap; margin-bottom: 12px; }
+  .cell { display: inline-block; text-align: center; margin: 4px; vertical-align: bottom; }
+  .cell canvas {
+    background: conic-gradient(#556 0 25%, #778 0 50%, #556 0 75%, #778 0) 0 0 / 14px 14px;
+    display: block; margin: 0 auto 2px;
+  }
+  .cell div { font-size: 11px; }
+</style>
+</head>
+<body>
+<div id="status">処理中...</div>
+<div id="montage"></div>
+<script>
+'use strict';
+const PAGES = [
+  { src: 'assets/src/p1.png', rows: [
+    ['shachi', 'chinanago', 'jinbei', 'monhana'],
+    ['kani', 'mategai', 'iwashi', 'denkiunagi'],
+    ['ryuguu', 'gusokumushi', 'ankou', 'mendako'],
+    ['shirakansu', 'rabuka', 'daiouika', 'manbou'],
+    ['tatsuno', 'utsubo']
+  ]},
+  { src: 'assets/src/p2.png', rows: [
+    ['kajiki', 'ei', 'nokogiriei', 'fugu'],
+    ['harisenbon', 'kumanomi', 'kurione', 'kurage'],
+    ['umigame', 'robusuta', 'uni', 'hitode'],
+    ['namako', 'hakofugu', 'napoleon'],
+    ['tako', 'umiushi']
+  ]}
+];
+
+// 黒い体を持たないキャラのみ、白フチに囲まれた閉じ込め黒背景 (ポケット) を透過する
+const POCKET_KEYS = new Set([
+  'chinanago', 'kani', 'tako', 'daiouika', 'monhana', 'robusuta', 'umigame',
+  'napoleon', 'kajiki', 'utsubo', 'tatsuno', 'kurage', 'iwashi', 'manbou',
+  'mendako', 'hitode', 'kumanomi', 'hakofugu', 'fugu', 'harisenbon',
+  'kurione', 'mategai', 'uni', 'ryuguu'
+]);
+function punchPockets(oc) {
+  const w = oc.width, h = oc.height;
+  const ctx = oc.getContext('2d', { willReadFrequently: true });
+  const id = ctx.getImageData(0, 0, w, h);
+  const d = id.data;
+  const seen = new Uint8Array(w * h);
+  const mask = new Uint8Array(w * h);
+  const dark = i => d[i * 4 + 3] > 0 && d[i * 4] + d[i * 4 + 1] + d[i * 4 + 2] < 90;
+  for (let i = 0; i < w * h; i++) {
+    if (seen[i] || !dark(i)) continue;
+    const px = [];
+    const st = [i];
+    seen[i] = 1;
+    while (st.length) {
+      const j = st.pop();
+      px.push(j); mask[j] = 1;
+      const x = j % w, y = (j / w) | 0;
+      if (x > 0 && !seen[j-1] && dark(j-1)) { seen[j-1] = 1; st.push(j-1); }
+      if (x < w-1 && !seen[j+1] && dark(j+1)) { seen[j+1] = 1; st.push(j+1); }
+      if (y > 0 && !seen[j-w] && dark(j-w)) { seen[j-w] = 1; st.push(j-w); }
+      if (y < h-1 && !seen[j+w] && dark(j+w)) { seen[j+w] = 1; st.push(j+w); }
+    }
+    if (px.length > 600) {
+      // 領域の周囲3px以内の非領域画素のうち白の割合を測る
+      let ringN = 0, ringWhite = 0;
+      for (const j of px) {
+        const x = j % w, y = (j / w) | 0;
+        for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) {
+          const nx = x + dx, ny = y + dy;
+          if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+          const k = ny * w + nx;
+          if (mask[k] || d[k * 4 + 3] === 0) continue;
+          ringN++;
+          if (d[k*4] > 170 && d[k*4+1] > 170 && d[k*4+2] > 170) ringWhite++;
+        }
+      }
+      if (ringN > 0 && ringWhite / ringN > 0.5) {
+        for (const j of px) d[j * 4 + 3] = 0; // ポケット → 透過
+      }
+    }
+    for (const j of px) mask[j] = 0;
+  }
+  ctx.putImageData(id, 0, 0);
+}
+
+const statusEl = document.getElementById('status');
+const log = m => { statusEl.textContent += '\n' + m; };
+
+function loadImg(src) {
+  return new Promise((res, rej) => {
+    const i = new Image();
+    i.onload = () => res(i);
+    i.onerror = () => rej(new Error('load fail: ' + src));
+    i.src = src;
+  });
+}
+
+async function processPage(p) {
+  const img = await loadImg(p.src);
+  const W = img.naturalWidth, H = img.naturalHeight;
+  const cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  const cx = cv.getContext('2d', { willReadFrequently: true });
+  cx.drawImage(img, 0, 0);
+  const id = cx.getImageData(0, 0, W, H);
+  const d = id.data;
+
+  // 1) 外周からつながる黒背景だけを透過 (キャラ内部の黒は白フチで守られる)
+  const visited = new Uint8Array(W * H);
+  const q = new Int32Array(W * H);
+  let qh = 0, qt = 0;
+  const isBg = i => { const o = i * 4; return d[o] + d[o + 1] + d[o + 2] < 90; };
+  const push = i => { if (!visited[i] && isBg(i)) { visited[i] = 1; q[qt++] = i; } };
+  for (let x = 0; x < W; x++) { push(x); push((H - 1) * W + x); }
+  for (let y = 0; y < H; y++) { push(y * W); push(y * W + W - 1); }
+  while (qh < qt) {
+    const i = q[qh++], x = i % W, y = (i / W) | 0;
+    if (x > 0) push(i - 1);
+    if (x < W - 1) push(i + 1);
+    if (y > 0) push(i - W);
+    if (y < H - 1) push(i + W);
+  }
+  for (let i = 0; i < W * H; i++) if (visited[i]) d[i * 4 + 3] = 0;
+  cx.putImageData(id, 0, 0);
+
+  // 2) 連結成分の検出 (8近傍)
+  const comp = new Int32Array(W * H).fill(-1);
+  const st = new Int32Array(W * H);
+  const comps = [];
+  for (let i = 0; i < W * H; i++) {
+    if (comp[i] !== -1 || d[i * 4 + 3] === 0) continue;
+    const c = { minX: W, minY: H, maxX: 0, maxY: 0, area: 0, white: 0, sumY: 0 };
+    let sp = 0;
+    st[sp++] = i; comp[i] = comps.length;
+    while (sp) {
+      const j = st[--sp], x = j % W, y = (j / W) | 0;
+      c.area++; c.sumY += y;
+      if (x < c.minX) c.minX = x;
+      if (x > c.maxX) c.maxX = x;
+      if (y < c.minY) c.minY = y;
+      if (y > c.maxY) c.maxY = y;
+      const o = j * 4;
+      if (d[o] > 200 && d[o + 1] > 200 && d[o + 2] > 200) c.white++;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dy) continue;
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+        const n = ny * W + nx;
+        if (comp[n] === -1 && d[n * 4 + 3] > 0) { comp[n] = comps.length; st[sp++] = n; }
+      }
+    }
+    comps.push(c);
+  }
+
+  // 3) ヘッダー/フッター/ラベル文字/微小ゴミを除外
+  const keep = comps.filter(c => {
+    const cy = (c.minY + c.maxY) / 2;
+    if (cy < 0.09 * H || cy > 0.955 * H) return false;
+    if (c.area < 120) return false;
+    if (c.area < 3000 && c.white / c.area > 0.7) return false;
+    return true;
+  });
+
+  // 4) 大きい成分から行センターを推定し、全成分を行に割り当て
+  const anchors = keep.filter(c => c.area > 5000)
+    .map(c => c.sumY / c.area).sort((a, b) => a - b);
+  const rowAcc = [];
+  for (const cy of anchors) {
+    const last = rowAcc[rowAcc.length - 1];
+    if (!last || cy - last.sum / last.n > 0.08 * H) rowAcc.push({ sum: cy, n: 1 });
+    else { last.sum += cy; last.n++; }
+  }
+  const rowCenters = rowAcc.map(r => r.sum / r.n);
+  if (rowCenters.length !== p.rows.length) {
+    throw new Error(p.src + ': 行数不一致 detected=' + rowCenters.length + ' expected=' + p.rows.length);
+  }
+  // 4.5) ラベル文字の除外: 行中心より下の帯にある小成分は名前ラベル
+  const keep2 = keep.filter(c => {
+    if (c.area >= 3000) return true;
+    const cy = c.sumY / c.area;
+    let nearest = rowCenters[0];
+    for (const rc of rowCenters)
+      if (Math.abs(cy - rc) < Math.abs(cy - nearest)) nearest = rc;
+    return cy - nearest < 0.05 * H;
+  });
+
+  const rowComps = p.rows.map(() => []);
+  for (const c of keep2) {
+    const cy = c.sumY / c.area;
+    let best = 0;
+    for (let r = 1; r < rowCenters.length; r++)
+      if (Math.abs(cy - rowCenters[r]) < Math.abs(cy - rowCenters[best])) best = r;
+    rowComps[best].push(c);
+  }
+
+  // 5) 行内を x でソートし、期待セル数-1 個の最大ギャップで分割 → セルごとに bbox 結合
+  const out = [];
+  for (let r = 0; r < p.rows.length; r++) {
+    const names = p.rows[r];
+    const cs = rowComps[r].sort((a, b) => (a.minX + a.maxX) - (b.minX + b.maxX));
+    if (cs.length < names.length) {
+      throw new Error(p.src + ' row' + r + ': 成分不足 ' + cs.length + ' < ' + names.length);
+    }
+    const gaps = [];
+    for (let i = 0; i < cs.length - 1; i++) gaps.push({ i, g: cs[i + 1].minX - cs[i].maxX });
+    const cuts = gaps.sort((a, b) => b.g - a.g).slice(0, names.length - 1)
+      .map(o => o.i).sort((a, b) => a - b);
+    let start = 0;
+    const groups = [];
+    for (const cut of cuts) { groups.push(cs.slice(start, cut + 1)); start = cut + 1; }
+    groups.push(cs.slice(start));
+    for (let g = 0; g < groups.length; g++) {
+      const box = groups[g].reduce((b, c) => ({
+        minX: Math.min(b.minX, c.minX), minY: Math.min(b.minY, c.minY),
+        maxX: Math.max(b.maxX, c.maxX), maxY: Math.max(b.maxY, c.maxY)
+      }), { minX: W, minY: H, maxX: 0, maxY: 0 });
+      const pad = 10;
+      const sx = Math.max(0, box.minX - pad), sy = Math.max(0, box.minY - pad);
+      const sw = Math.min(W, box.maxX + pad) - sx, sh = Math.min(H, box.maxY + pad) - sy;
+      const oc = document.createElement('canvas');
+      oc.width = sw; oc.height = sh;
+      oc.getContext('2d').drawImage(cv, sx, sy, sw, sh, 0, 0, sw, sh);
+      if (POCKET_KEYS.has(names[g])) punchPockets(oc);
+      out.push({ key: names[g], dataUrl: oc.toDataURL('image/png'), w: sw, h: sh });
+    }
+  }
+  return out;
+}
+
+async function run() {
+  try {
+    const sprites = [];
+    for (const p of PAGES) sprites.push(...await processPage(p));
+    // モンタージュ表示
+    const mon = document.getElementById('montage');
+    for (const s of sprites) {
+      const im = new Image();
+      im.src = s.dataUrl;
+      await new Promise(r => { im.onload = r; });
+      const scale = 90 / Math.max(s.w, s.h);
+      const mc = document.createElement('canvas');
+      mc.width = Math.round(s.w * scale); mc.height = Math.round(s.h * scale);
+      mc.getContext('2d').drawImage(im, 0, 0, mc.width, mc.height);
+      const cell = document.createElement('span');
+      cell.className = 'cell';
+      cell.appendChild(mc);
+      const lab = document.createElement('div');
+      lab.textContent = s.key;
+      cell.appendChild(lab);
+      mon.appendChild(cell);
+    }
+    // 保存
+    let saved = 0;
+    for (const s of sprites) {
+      const res = await fetch('/save', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: s.key, data: s.dataUrl })
+      });
+      const j = await res.json();
+      if (!j.ok) throw new Error('save fail: ' + s.key + ' ' + j.error);
+      saved++;
+    }
+    statusEl.textContent = 'DONE saved=' + saved + '/' + sprites.length + '\n' +
+      sprites.map(s => s.key + '(' + s.w + 'x' + s.h + ')').join(' ');
+  } catch (e) {
+    statusEl.textContent = 'ERROR: ' + e.message;
+  }
+}
+run();
+</script>
+</body>
+</html>

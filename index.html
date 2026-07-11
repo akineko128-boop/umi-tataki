@@ -1,0 +1,1404 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>うみたたき！ 〜バトル図鑑・深海遠征〜</title>
+<meta name="theme-color" content="#0a3a5a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="うみたたき！">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="icon" type="image/png" href="assets/icon-180.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hachi+Maru+Pop&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: #010407;
+    color: #eef4f8;
+    font-family: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "BIZ UDGothic", "Yu Gothic UI", "Meiryo", sans-serif;
+    font-weight: 700;
+    overflow: hidden;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* ---------- 水深ゾーン背景 (クロスフェード) ---------- */
+  .bg {
+    position: fixed;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 2s;
+    z-index: 0;
+    background-size: cover;
+    background-position: center bottom;
+    background-repeat: no-repeat;
+  }
+  .bg.active { opacity: 1; }
+  #bg0 { background-color: #1f8ecb; background-image: url(assets/bg/bg0.jpg); }
+  #bg1 { background-color: #084a74; background-image: url(assets/bg/bg1.jpg); }
+  #bg2 { background-color: #032033; background-image: url(assets/bg/bg2.jpg); }
+  #bg3 { background-color: #010910; background-image: url(assets/bg/bg3.jpg); }
+
+  #caustics {
+    position: fixed;
+    inset: 0 0 auto;
+    height: 55dvh;
+    z-index: 1;
+    pointer-events: none;
+    mix-blend-mode: screen;
+    opacity: .4;
+    transition: opacity 2s;
+    mask-image: linear-gradient(180deg, rgba(0,0,0,.9), transparent 92%);
+    -webkit-mask-image: linear-gradient(180deg, rgba(0,0,0,.9), transparent 92%);
+    overflow: hidden;
+  }
+  body[data-zone="1"] #caustics { opacity: .1; }
+  body[data-zone="2"] #caustics, body[data-zone="3"] #caustics { opacity: 0; }
+  #caustics svg { position: absolute; top: -20%; left: -20%; width: 140%; height: 140%; }
+  #caustics svg:nth-child(1) { animation: caust1 17s ease-in-out infinite alternate; }
+  #caustics svg:nth-child(2) { animation: caust2 23s ease-in-out infinite alternate; opacity: .6; }
+  @keyframes caust1 { from { transform: translate(-3%, -2%) scale(1); } to { transform: translate(3%, 2%) scale(1.07); } }
+  @keyframes caust2 { from { transform: translate(2%, 1%) scale(1.05); } to { transform: translate(-2%, -2%) scale(1); } }
+
+  #vignette {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: radial-gradient(ellipse at 50% 42%, transparent 50%, rgba(1, 6, 14, .6) 100%);
+    opacity: .45;
+    transition: opacity 2s;
+  }
+  body[data-zone="1"] #vignette { opacity: .65; }
+  body[data-zone="2"] #vignette { opacity: .8; }
+  body[data-zone="3"] #vignette { opacity: .95; }
+
+  .snow {
+    position: fixed;
+    top: -12px;
+    border-radius: 50%;
+    background: rgba(235, 245, 252, .8);
+    pointer-events: none;
+    z-index: 1;
+    opacity: 0;
+    transition: opacity 2s;
+    animation: snowfall linear infinite;
+  }
+  body[data-zone="1"] .snow { opacity: .3; }
+  body[data-zone="2"] .snow { opacity: .6; }
+  body[data-zone="3"] .snow { opacity: .85; }
+  @keyframes snowfall {
+    from { transform: translate(0, -4dvh); }
+    to   { transform: translate(-16px, 106dvh); }
+  }
+
+  #rays {
+    position: fixed;
+    inset: -15% -10% 0;
+    background:
+      linear-gradient(100deg, transparent 40%, rgba(190,235,255,.17) 46%, transparent 52%),
+      linear-gradient(80deg, transparent 26%, rgba(190,235,255,.11) 33%, transparent 40%),
+      linear-gradient(95deg, transparent 58%, rgba(190,235,255,.14) 65%, transparent 72%),
+      linear-gradient(87deg, transparent 12%, rgba(190,235,255,.08) 17%, transparent 23%);
+    filter: blur(6px);
+    mix-blend-mode: screen;
+    mask-image: linear-gradient(180deg, rgba(0,0,0,.95), transparent 80%);
+    -webkit-mask-image: linear-gradient(180deg, rgba(0,0,0,.95), transparent 80%);
+    pointer-events: none;
+    z-index: 1;
+    transition: opacity 2s;
+    animation: raysShift 11s ease-in-out infinite alternate;
+  }
+  @keyframes raysShift {
+    from { transform: translateX(-14px); }
+    to   { transform: translateX(14px); }
+  }
+  body[data-zone="1"] #rays { opacity: .4; }
+  body[data-zone="2"] #rays { opacity: .1; }
+  body[data-zone="3"] #rays { opacity: 0; }
+
+  .bubble {
+    position: fixed;
+    bottom: -22px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 32% 30%, rgba(255,255,255,.55), rgba(190,230,255,.12) 62%, rgba(190,230,255,.05));
+    box-shadow: inset 0 0 2px rgba(220,240,255,.5);
+    pointer-events: none;
+    z-index: 1;
+    animation: rise linear infinite;
+  }
+  @keyframes rise {
+    0%   { transform: translate(0, 0); opacity: 0; }
+    8%   { opacity: .8; }
+    50%  { transform: translate(9px, -55dvh); }
+    100% { transform: translate(-7px, -108dvh); opacity: 0; }
+  }
+  .plank {
+    position: fixed;
+    width: 3px; height: 3px;
+    border-radius: 50%;
+    background: #9ff3ff;
+    box-shadow: 0 0 7px #6fe8ff;
+    pointer-events: none;
+    z-index: 1;
+    opacity: 0;
+    transition: opacity 2s;
+    animation: drift linear infinite;
+  }
+  body[data-zone="2"] .plank { opacity: .5; }
+  body[data-zone="3"] .plank { opacity: .85; }
+  @keyframes drift {
+    from { transform: translateY(8dvh); }
+    to   { transform: translateY(-106dvh); }
+  }
+  .swimmer {
+    position: fixed;
+    left: 0;
+    z-index: 1;
+    pointer-events: none;
+    opacity: .15;
+    transition: opacity 2s;
+  }
+  .swimmer svg { display: block; width: 100%; height: auto; }
+  #swim1 { top: 15%; width: 90px;  animation: swimAcross 26s linear infinite; }
+  #swim2 { top: 33%; width: 120px; animation: swimBack 41s linear infinite; animation-delay: -18s; }
+  body[data-zone="2"] .swimmer, body[data-zone="3"] .swimmer { opacity: 0; }
+  @keyframes swimAcross { from { transform: translateX(-25vw); } to { transform: translateX(115vw); } }
+  @keyframes swimBack   { from { transform: translateX(115vw); } to { transform: translateX(-30vw); } }
+  #floor {
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    height: 76px;
+    z-index: 1;
+    pointer-events: none;
+    transition: opacity 1.5s;
+  }
+  #floor .dune { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .f-sand { fill: url(#duneG); transition: fill 1.5s; }
+  body[data-zone="1"] #floor, body[data-zone="2"] #floor { opacity: 0; }
+  body[data-zone="3"] #floor { opacity: 1; }
+  body[data-zone="3"] .f-sand { fill: url(#duneDeepG); }
+  body[data-zone="3"] .weed { display: none; }
+  .weed {
+    position: absolute;
+    bottom: 40px;
+    transform-origin: 50% 100%;
+    animation: sway 4.5s ease-in-out infinite alternate;
+    opacity: .8;
+  }
+  @keyframes sway {
+    from { transform: rotate(-6deg); }
+    to   { transform: rotate(7deg); }
+  }
+  #shock {
+    position: fixed;
+    inset: 0;
+    z-index: 7;
+    opacity: 0;
+    pointer-events: none;
+    background: radial-gradient(circle, rgba(255,235,120,.42), rgba(255,235,120,.06) 70%);
+  }
+  body.shocked #shock { animation: zap .35s steps(2, end) 4; }
+  @keyframes zap { 0% { opacity: 0; } 50% { opacity: 1; } 100% { opacity: 0; } }
+
+  /* ---------- ゲーム枠 ---------- */
+  #game {
+    position: relative;
+    z-index: 2;
+    max-width: 440px;
+    height: 100dvh;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+  }
+  /* iPad など大画面では列を少し広げて盤面を大きく */
+  @media (min-width: 680px) and (min-height: 700px) {
+    #game { max-width: 560px; }
+    .sprite { max-width: 170px; }
+  }
+  /* 横持ちなど高さが足りない画面 */
+  @media (max-height: 640px) {
+    h1 { font-size: 2rem; }
+    .story { font-size: .8rem; line-height: 1.9; }
+    header { padding-top: 8px; }
+  }
+  header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: calc(12px + env(safe-area-inset-top)) 16px 4px;
+  }
+  .stat {
+    font-size: .72rem;
+    color: #cfe2ee;
+    text-align: center;
+    line-height: 1.2;
+    background: rgba(4, 22, 38, .55);
+    border: 1.5px solid rgba(255,255,255,.22);
+    border-radius: 14px;
+    padding: 4px 12px 5px;
+    min-width: 64px;
+  }
+  .stat b { display: block; font-size: 1.25rem; color: #ffd58a; }
+  #centercol {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    background: rgba(4, 22, 38, .55);
+    border: 1.5px solid rgba(255,255,255,.22);
+    border-radius: 16px;
+    padding: 5px 14px 8px;
+  }
+  #depthline { font-size: .95rem; font-weight: 700; color: #9fe8ff; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+  #depthline small { font-size: .65rem; color: #7fa8bc; margin-left: .4em; }
+  #timewrap {
+    width: 100%;
+    height: 8px;
+    background: rgba(255,255,255,.14);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  #timebar {
+    height: 100%;
+    width: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #3fa0e0, #6fd3ff);
+  }
+  #timebar.low {
+    background: linear-gradient(90deg, #ff8a3d, #ff5a52);
+    animation: lowPulse .8s ease-in-out infinite;
+  }
+  @keyframes lowPulse { 50% { opacity: .5; } }
+  #combo {
+    position: absolute;
+    top: 62px;
+    left: 0; right: 0;
+    text-align: center;
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: #ffe08a;
+    text-shadow: 0 2px 6px rgba(0,0,0,.9);
+    opacity: 0;
+    z-index: 5;
+    pointer-events: none;
+  }
+  #combo.show { animation: comboPop .45s ease-out forwards; }
+  @keyframes comboPop {
+    0%   { opacity: 0; transform: scale(.6); }
+    30%  { opacity: 1; transform: scale(1.18); }
+    100% { opacity: 1; transform: scale(1); }
+  }
+
+  /* ---------- 盤面 ---------- */
+  #board {
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    gap: 8px;
+    padding: 8px 14px calc(20px + env(safe-area-inset-bottom));
+    align-content: stretch;
+  }
+  .hole { position: relative; z-index: 1; transform-origin: 50% 100%; }
+  .hole:nth-child(-n+3) { transform: scale(.92); }
+  .hole:nth-child(n+4):nth-child(-n+6) { z-index: 2; }
+  .hole:nth-child(n+7) { transform: scale(1.06); z-index: 3; }
+  .pop {
+    position: absolute;
+    left: 0; right: 0; top: 0; bottom: 14%;
+    overflow: hidden;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .sprite {
+    width: 82%;
+    max-width: 130px;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    transform: translateY(112%);
+    transition: transform .15s cubic-bezier(.2, .8, .3, 1.25);
+  }
+  .sprite.up { transform: translateY(4%); }
+  .sprite.up.hit { transform: translateY(14%) scale(1.15, .6); transition: transform .09s ease-in; }
+  .sprite img {
+    display: block;
+    width: 100%;
+    height: auto;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,.5));
+  }
+  .sprite.up img { animation: bob 1.3s ease-in-out infinite alternate; }
+  @keyframes bob {
+    from { transform: rotate(-2deg); }
+    to   { transform: rotate(2.5deg); }
+  }
+  /* 出現中の接地影 */
+  .pop::after {
+    content: '';
+    position: absolute;
+    left: 50%; bottom: -2px;
+    width: 58%; height: 10px;
+    transform: translateX(-50%) scaleX(.5);
+    background: radial-gradient(ellipse, rgba(2,16,28,.5), transparent 70%);
+    opacity: 0;
+    transition: opacity .15s, transform .15s;
+    pointer-events: none;
+  }
+  .pop:has(.sprite.up)::after { opacity: 1; transform: translateX(-50%) scaleX(1); }
+  /* たたいた瞬間の破裂リング */
+  .burst {
+    position: absolute;
+    left: 50%; top: 40%;
+    width: 14px; height: 14px;
+    margin: -7px;
+    border: 4px solid #fff;
+    border-radius: 50%;
+    opacity: .9;
+    pointer-events: none;
+    z-index: 6;
+    animation: burst .35s ease-out forwards;
+  }
+  @keyframes burst {
+    to { transform: scale(4.2); opacity: 0; border-width: 1px; }
+  }
+  body[data-zone="2"] .sprite img, body[data-zone="3"] .sprite img {
+    filter: drop-shadow(0 0 7px rgba(140,220,255,.4)) drop-shadow(0 2px 4px rgba(0,0,0,.6));
+  }
+  .deco {
+    position: absolute;
+    left: 2%; right: 2%; bottom: 0;
+    height: 36%;
+    pointer-events: none;
+  }
+  .deco svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    filter: drop-shadow(0 3px 6px rgba(0,0,0,.45));
+  }
+  .float {
+    position: absolute;
+    left: 50%; top: 6%;
+    transform: translateX(-50%);
+    font-size: 1.1rem;
+    font-weight: 800;
+    color: #ffe08a;
+    text-shadow: 0 2px 4px rgba(0,0,0,.9);
+    pointer-events: none;
+    z-index: 5;
+    white-space: nowrap;
+    animation: floatUp .7s ease-out forwards;
+  }
+  .float.rare { color: #9fe8ff; font-size: 1.3rem; }
+  .float.zap-txt { color: #ffe95c; }
+  .float.miss { color: #b6c6d2; font-size: .92rem; }
+  @keyframes floatUp {
+    from { opacity: 1; transform: translate(-50%, 0); }
+    to   { opacity: 0; transform: translate(-50%, -36px); }
+  }
+
+  /* ---------- ゾーン到達バナー ---------- */
+  #zone-banner {
+    position: absolute;
+    top: 34%;
+    left: 0; right: 0;
+    text-align: center;
+    z-index: 6;
+    pointer-events: none;
+    opacity: 0;
+  }
+  #zone-banner.show { animation: zbAnim 2.6s ease forwards; }
+  @keyframes zbAnim {
+    0%   { opacity: 0; transform: translateY(16px); }
+    15%  { opacity: 1; transform: none; }
+    78%  { opacity: 1; }
+    100% { opacity: 0; }
+  }
+  #zb-depth { font-size: 1rem; color: #9fe8ff; letter-spacing: .22em; }
+  #zb-name  { font-size: 1.55rem; font-weight: 800; color: #fff; text-shadow: 0 0 16px rgba(120,220,255,.9); }
+
+  /* ---------- GAME OVER 演出 ---------- */
+  body.danger::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(circle, transparent 35%, rgba(220,40,40,.5));
+    pointer-events: none;
+    z-index: 8;
+    animation: dangerPulse .45s ease-out 2;
+  }
+  @keyframes dangerPulse { 0% { opacity: 0; } 40% { opacity: 1; } 100% { opacity: .6; } }
+  #game.shake { animation: shake .5s ease-in-out; }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-8px); }
+    40% { transform: translateX(7px); }
+    60% { transform: translateX(-5px); }
+    80% { transform: translateX(4px); }
+  }
+
+  /* ---------- オーバーレイ ---------- */
+  .overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    background: rgba(2, 14, 26, .94);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 11px;
+    padding: 22px 18px;
+    text-align: center;
+    overflow-y: auto;
+  }
+  .overlay.hidden { display: none; }
+  /* もちもち可愛い見出しフォント + ステッカー風フチ取り */
+  h1, h2, #r-title, #zb-name, .btn {
+    font-family: "Hachi Maru Pop", "Zen Maru Gothic", sans-serif;
+    font-weight: 400;
+  }
+  h1 {
+    margin: 0;
+    font-size: 2.5rem;
+    letter-spacing: .04em;
+    color: #fff;
+    text-shadow:
+      -2.5px -2.5px 0 #0a3a5a, 2.5px -2.5px 0 #0a3a5a,
+      -2.5px 2.5px 0 #0a3a5a, 2.5px 2.5px 0 #0a3a5a,
+      -2.5px 0 0 #0a3a5a, 2.5px 0 0 #0a3a5a,
+      0 -2.5px 0 #0a3a5a, 0 2.5px 0 #0a3a5a,
+      0 6px 10px rgba(0,0,0,.45);
+    transform: rotate(-2deg);
+  }
+  .sub { margin: 6px 0 0; font-size: .8rem; color: #9fb4c4; letter-spacing: .1em; }
+  .story {
+    margin: 6px 0 0;
+    font-size: .86rem;
+    line-height: 2.2;
+    color: #eaf3fa;
+  }
+  .story .l { display: block; }
+  .story .nb { white-space: nowrap; }
+  .story b, .story .warn { color: #ff9086; white-space: nowrap; }
+  #zone-chips { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+  .zchip {
+    font-size: .62rem;
+    line-height: 1.4;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(255,255,255,.08);
+    border: 1px solid rgba(255,255,255,.14);
+  }
+  .zchip b { display: block; font-size: .72rem; }
+  .zchip .zc0 { color: #7fd0ff; } .zchip .zc1 { color: #5fa8dc; }
+  .zchip .zc2 { color: #4a7fae; } .zchip .zc3 { color: #9fe8ff; }
+  .warn-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border: 2px solid #e5544b;
+    background: rgba(229, 84, 75, .13);
+    border-radius: 16px;
+    padding: 8px 16px;
+    font-size: .82rem;
+    line-height: 1.5;
+  }
+  .warn-card b { color: #ff8d84; font-size: .95rem; }
+  .warn-card img { width: 56px; height: 56px; object-fit: contain; flex: none; }
+  .btn {
+    font-family: inherit;
+    font-size: 1.12rem;
+    font-weight: 700;
+    padding: .62em 2.4em;
+    border: none;
+    border-radius: 999px;
+    background: #ffb64d;
+    color: #3a2408;
+    box-shadow: 0 4px 0 #c9832a;
+    cursor: pointer;
+  }
+  .btn:disabled { opacity: .55; cursor: default; }
+  .btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 #c9832a; }
+  .btn.sub-btn {
+    background: rgba(255,255,255,.14);
+    color: #eef4f8;
+    box-shadow: 0 4px 0 rgba(255,255,255,.08);
+    font-size: .92rem;
+  }
+
+  /* ---------- ずかん ---------- */
+  #zukan { justify-content: flex-start; }
+  .zk-zone {
+    width: 100%;
+    margin: 8px 0 2px;
+    font-size: .85rem;
+    font-weight: 800;
+    color: #9fe8ff;
+    text-align: left;
+  }
+  .zk-zone small { color: #7fa8bc; font-weight: 400; margin-left: .5em; }
+  .zk-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    width: 100%;
+  }
+  .zk-card {
+    background: rgba(255,255,255,.06);
+    border-radius: 10px;
+    padding: 5px 2px;
+    font-size: .56rem;
+    line-height: 1.35;
+  }
+  .zk-card img { width: 46px; height: 46px; object-fit: contain; }
+  .zk-card .pts { color: #ffd58a; font-weight: 700; }
+  .zk-card.zap-card .pts { color: #ffe95c; }
+  .zk-danger {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    border: 2px solid #e5544b;
+    background: rgba(229,84,75,.13);
+    border-radius: 12px;
+    padding: 6px 12px;
+    margin-top: 10px;
+    font-size: .72rem;
+    text-align: left;
+  }
+  .zk-danger img { width: 52px; height: 52px; object-fit: contain; }
+  .zk-danger b { color: #ff8d84; }
+
+  /* ---------- リザルト ---------- */
+  #r-title { margin: 0; font-size: 1.9rem; }
+  #r-title.over { color: #ff6e64; }
+  #r-title.clear { color: #8fe3ff; }
+  #r-title.fail { color: #ffcf6a; }
+  #r-icon img { width: 120px; height: 120px; object-fit: contain; }
+  #r-depth { margin: 0; font-size: 1rem; color: #9fe8ff; font-weight: 700; }
+  .r-score { margin: 0; font-size: 1rem; color: #9fb4c4; }
+  .r-score b { font-size: 2.1rem; color: #ffd58a; margin-left: .3em; }
+  #r-best { margin: 0; font-size: .88rem; color: #9fe8ff; }
+</style>
+</head>
+<body data-zone="0">
+<div class="bg active" id="bg0"></div>
+<div class="bg" id="bg1"></div>
+<div class="bg" id="bg2"></div>
+<div class="bg" id="bg3"></div>
+<div id="caustics" aria-hidden="true">
+  <svg viewBox="0 0 400 400" preserveAspectRatio="xMidYMid slice"><filter id="caustF1"><feTurbulence type="turbulence" baseFrequency=".012 .02" numOctaves="2" seed="4"/><feColorMatrix type="matrix" values="0 0 0 0 0.75  0 0 0 0 0.92  0 0 0 0 1  0 0 0 9 -4.2"/></filter><rect width="400" height="400" filter="url(#caustF1)"/></svg>
+  <svg viewBox="0 0 400 400" preserveAspectRatio="xMidYMid slice"><filter id="caustF2"><feTurbulence type="turbulence" baseFrequency=".017 .026" numOctaves="2" seed="11"/><feColorMatrix type="matrix" values="0 0 0 0 0.8  0 0 0 0 0.95  0 0 0 0 1  0 0 0 8 -3.8"/></filter><rect width="400" height="400" filter="url(#caustF2)"/></svg>
+</div>
+<div id="rays"></div>
+<div class="swimmer" id="swim1">
+  <svg viewBox="0 0 160 60" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><g fill="#bfe6ff">
+    <ellipse cx="36" cy="14" rx="20" ry="8"/><path d="M17 14 l-14 -8 v16 z"/>
+    <ellipse cx="32" cy="40" rx="15" ry="6"/><path d="M18 40 l-12 -7 v14 z"/>
+    <ellipse cx="90" cy="27" rx="18" ry="7"/><path d="M73 27 l-13 -7.5 v15 z"/>
+  </g></svg>
+</div>
+<div class="swimmer" id="swim2">
+  <svg viewBox="0 0 100 40" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><g fill="#bfe6ff">
+    <ellipse cx="40" cy="20" rx="26" ry="11"/><path d="M64 20 l18 -10 v20 z"/>
+  </g></svg>
+</div>
+<div id="floor">
+  <svg class="dune" viewBox="0 0 400 76" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+      <linearGradient id="duneG" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#d3b57e"/><stop offset=".45" stop-color="#b3945f"/><stop offset="1" stop-color="#7d6238"/>
+      </linearGradient>
+      <linearGradient id="duneDeepG" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#2c3c4e"/><stop offset="1" stop-color="#0d151d"/>
+      </linearGradient>
+    </defs>
+    <path class="f-sand" d="M0 34 Q40 22 90 30 T190 26 T300 32 T400 24 L400 76 L0 76 Z"/>
+    <path d="M0 46 Q60 36 130 42 T280 42 T400 40 L400 76 L0 76 Z" fill="rgba(0,0,0,.16)"/>
+    <g fill="rgba(0,0,0,.2)">
+      <ellipse cx="72" cy="50" rx="9" ry="3.6"/><ellipse cx="255" cy="56" rx="12" ry="4.2"/><ellipse cx="340" cy="48" rx="7" ry="3"/>
+    </g>
+    <g fill="rgba(0,0,0,.14)">
+      <circle cx="40" cy="42" r="1.2"/><circle cx="120" cy="38" r="1"/><circle cx="180" cy="44" r="1.3"/><circle cx="300" cy="42" r="1.1"/><circle cx="370" cy="38" r="1"/>
+    </g>
+    <g fill="rgba(255,255,255,.14)">
+      <circle cx="90" cy="34" r=".9"/><circle cx="210" cy="32" r=".8"/><circle cx="330" cy="30" r=".9"/>
+    </g>
+  </svg>
+  <svg class="weed" style="left:5%; width:46px; height:76px; animation-delay:-1s" viewBox="0 0 60 90" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M30 88 q-10 -20 -2 -38 q6 -14 -4 -28" stroke="#2e8f5c" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M30 88 q12 -16 6 -34 q-4 -12 6 -26" stroke="#3fae74" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M30 88 q-2 -24 8 -44" stroke="#57c98b" stroke-width="5" fill="none" stroke-linecap="round"/></svg>
+  <svg class="weed" style="left:20%; width:32px; height:54px; animation-delay:-2.6s" viewBox="0 0 60 90" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M30 88 q-10 -20 -2 -38 q6 -14 -4 -28" stroke="#2e8f5c" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M30 88 q12 -16 6 -34 q-4 -12 6 -26" stroke="#3fae74" stroke-width="6" fill="none" stroke-linecap="round"/></svg>
+  <svg class="weed" style="right:7%; width:50px; height:80px; animation-delay:-.6s" viewBox="0 0 60 90" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M30 88 q-10 -20 -2 -38 q6 -14 -4 -28" stroke="#2e8f5c" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M30 88 q12 -16 6 -34 q-4 -12 6 -26" stroke="#3fae74" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M30 88 q-2 -24 8 -44" stroke="#57c98b" stroke-width="5" fill="none" stroke-linecap="round"/></svg>
+  <svg class="weed" style="right:24%; width:28px; height:48px; animation-delay:-3.4s" viewBox="0 0 60 90" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M30 88 q-10 -20 -2 -38 q6 -14 -4 -28" stroke="#2e8f5c" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M30 88 q12 -16 6 -34 q-4 -12 6 -26" stroke="#3fae74" stroke-width="6" fill="none" stroke-linecap="round"/></svg>
+</div>
+<div id="vignette"></div>
+<div id="shock"></div>
+
+<div id="game">
+  <header>
+    <div class="stat">スコア<b id="score">0</b></div>
+    <div id="centercol">
+      <div id="depthline">水深 <span id="depth">0</span>m<small id="zone-label">陽光帯</small></div>
+      <div id="timewrap"><div id="timebar"></div></div>
+    </div>
+    <div class="stat">ベスト<b id="best">0</b></div>
+  </header>
+  <div id="combo"></div>
+  <main id="board"></main>
+  <div id="zone-banner"><div id="zb-depth"></div><div id="zb-name"></div></div>
+
+  <section id="title" class="overlay">
+    <h1>うみたたき！</h1>
+    <p class="sub">〜 海のいきもの バトル図鑑・深海遠征 〜</p>
+    <p class="story">
+      <span class="l"><b>せいげんじかん 60びょう！</b></span>
+      <span class="l"><span class="nb">たたくほど</span> <span class="nb">ずんずん もぐる。</span></span>
+      <span class="l"><span class="nb">めざすは</span> <span class="nb">水深6,500m、</span> <span class="nb">海溝の そこ！</span></span>
+      <span class="l"><span class="nb">でも</span> <span class="warn">チンアナゴは たたくな！</span></span>
+    </p>
+    <div id="zone-chips">
+      <span class="zchip"><b class="zc0">陽光帯</b>0〜200m</span>
+      <span class="zchip"><b class="zc1">薄明帯</b>200〜1,000m</span>
+      <span class="zchip"><b class="zc2">深海帯</b>1,000〜4,000m</span>
+      <span class="zchip"><b class="zc3">超深海</b>4,000m〜</span>
+    </div>
+    <div class="warn-card">
+      <img id="warn-img" alt="チンアナゴ">
+      <span>チンアナゴは たたいちゃダメ！<br><b>たたいたら そのばで GAME OVER</b></span>
+    </div>
+    <button class="btn" id="btn-start" type="button" disabled>準備中…</button>
+    <button class="btn sub-btn" id="btn-zukan" type="button">ずかんを見る</button>
+  </section>
+
+  <section id="zukan" class="overlay hidden">
+    <h2 style="margin:4px 0">バトル図鑑</h2>
+    <div id="zk-body" style="width:100%"></div>
+    <button class="btn sub-btn" id="btn-zukan-close" type="button" style="margin:12px 0">とじる</button>
+  </section>
+
+  <section id="result" class="overlay hidden">
+    <h2 id="r-title"></h2>
+    <div id="r-icon"></div>
+    <p id="r-msg"></p>
+    <p id="r-depth"></p>
+    <p class="r-score">スコア<b id="r-score">0</b></p>
+    <p id="r-best"></p>
+    <button class="btn" id="btn-retry" type="button">もういちど もぐる</button>
+    <button class="btn sub-btn" id="btn-title" type="button">タイトルへ</button>
+  </section>
+</div>
+
+<script>
+'use strict';
+
+/* ---------- いきもの図鑑 (35種 + 禁忌1種) ---------- */
+const CREATURES = {
+  /* 陽光帯 */
+  iwashi:      { name: 'イワシ', pts: 10 },
+  kumanomi:    { name: 'カクレクマノミ', pts: 10 },
+  fugu:        { name: 'フグ', pts: 10 },
+  harisenbon:  { name: 'ハリセンボン', pts: 15 },
+  kani:        { name: 'かに', pts: 10 },
+  tako:        { name: 'タコ', pts: 15 },
+  kurage:      { name: 'クラゲ', pts: 10 },
+  hitode:      { name: 'ヒトデ', pts: 10 },
+  uni:         { name: 'ウニ', pts: 10 },
+  umigame:     { name: 'ウミガメ', pts: 20 },
+  hakofugu:    { name: 'ハコフグ', pts: 15 },
+  umiushi:     { name: 'ウミウシ', pts: 15 },
+  namako:      { name: 'ナマコ', pts: 10 },
+  mategai:     { name: 'マテ貝', pts: 20, vis: .65 },
+  robusuta:    { name: 'ロブスター', pts: 15 },
+  /* 薄明帯 */
+  manbou:      { name: 'マンボウ', pts: 20 },
+  ei:          { name: 'エイ', pts: 20 },
+  nokogiriei:  { name: 'ノコギリエイ', pts: 25 },
+  kajiki:      { name: 'カジキ', pts: 30, vis: .55 },
+  tatsuno:     { name: 'タツノオトシゴ', pts: 20 },
+  napoleon:    { name: 'ナポレオンフィッシュ', pts: 30, size: 95 },
+  monhana:     { name: 'モンハナシャコ', pts: 25 },
+  utsubo:      { name: 'ウツボ', pts: 25 },
+  kurione:     { name: 'クリオネ', pts: 20 },
+  shachi:      { name: 'シャチ', pts: 40, size: 95, vis: .7 },
+  jinbei:      { name: 'ジンベエザメ', pts: 40, size: 100 },
+  /* 深海帯 */
+  ankou:       { name: 'チョウチンアンコウ', pts: 40 },
+  mendako:     { name: 'メンダコ', pts: 30 },
+  gusokumushi: { name: 'グソクムシ', pts: 30 },
+  daiouika:    { name: 'ダイオウイカ', pts: 50, size: 95 },
+  ryuguu:      { name: 'リュウグウノツカイ', pts: 60, size: 100, vis: .75 },
+  denkiunagi:  { name: 'でんきうなぎ', pts: 0, shock: true },
+  /* 超深海 */
+  shirakansu:  { name: 'シーラカンス', pts: 60 },
+  rabuka:      { name: 'ラブカ', pts: 50 },
+  /* 禁忌 */
+  chinanago:   { name: 'チンアナゴ', danger: true }
+};
+
+const ZONES = [
+  { name: '陽光帯', sub: 'サンシャインゾーン', d0: 0, d1: 200, deco: 0, pDanger: .15,
+    spawnIv: [820, 600], visIv: [1350, 1050],
+    table: [['iwashi',1],['kumanomi',1],['fugu',1],['harisenbon',1],['kani',1],['tako',1],['kurage',1],['hitode',1],['uni',1],['umigame',.7],['hakofugu',1],['umiushi',1],['namako',1],['mategai',.8],['robusuta',1]] },
+  { name: '薄明帯', sub: 'トワイライトゾーン', d0: 200, d1: 1000, deco: 1, pDanger: .18,
+    spawnIv: [760, 540], visIv: [1250, 950],
+    table: [['manbou',1],['ei',1],['nokogiriei',1],['kajiki',.9],['tatsuno',1],['napoleon',.8],['monhana',1],['utsubo',1],['kurione',1],['shachi',.5],['jinbei',.5],['kurage',.4],['iwashi',.4]] },
+  { name: '深海帯', sub: 'ミッドナイトゾーン', d0: 1000, d1: 4000, deco: 2, pDanger: .22,
+    spawnIv: [700, 500], visIv: [1150, 880],
+    table: [['ankou',1],['mendako',1],['gusokumushi',1],['denkiunagi',.8],['daiouika',.6],['ryuguu',.35],['kurione',.5]] },
+  { name: '超深海', sub: 'ハダルゾーン', d0: 4000, d1: 6500, deco: 2, pDanger: .27,
+    spawnIv: [620, 460], visIv: [1050, 820],
+    table: [['shirakansu',.9],['rabuka',.9],['ankou',.8],['mendako',.7],['gusokumushi',.8],['denkiunagi',.9],['daiouika',.7],['ryuguu',.45]] }
+];
+const TIME_LIMIT = 60;                            // 制限時間(秒)
+const GOAL_DEPTH = ZONES[ZONES.length - 1].d1;    // 目標深度 6500m
+const DEPTH_K = 1.8;                              // 得点→潜航深度の係数
+const DEPTH_FLAT = 12;                            // ヒットごとの基礎潜航量(m)
+const MISS_PEN = 20;                              // 取り逃しの深度ペナルティ(m)
+const BEST_KEY = 'umiTatakiBestV3';
+
+/* ---------- 出現場所の物陰 (浅瀬 / 岩場 / 熱水噴出域) ---------- */
+function decoWrap(inner) {
+  return '<svg viewBox="0 0 140 48" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" aria-hidden="true">' + inner + '</svg>';
+}
+const DECO_SETS = [
+  [ /* 浅瀬: サンゴ群生 / 岩礁 / 海草とイソギンチャク */
+    decoWrap(
+      '<defs>' +
+      '<radialGradient id="s1g" cx="50%" cy="15%" r="95%"><stop offset="0" stop-color="#ecd3a0"/><stop offset=".55" stop-color="#c8a76e"/><stop offset="1" stop-color="#8f7345"/></radialGradient>' +
+      '<linearGradient id="s1c" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#c14a3e"/><stop offset="1" stop-color="#ff9078"/></linearGradient>' +
+      '<radialGradient id="s1k" cx="35%" cy="25%" r="85%"><stop offset="0" stop-color="#87a2b8"/><stop offset=".6" stop-color="#556f85"/><stop offset="1" stop-color="#33475a"/></radialGradient>' +
+      '<filter id="s1r" x="-15%" y="-15%" width="130%" height="130%"><feTurbulence type="fractalNoise" baseFrequency=".16" numOctaves="2" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.5"/></filter>' +
+      '<filter id="s1b" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="2.2"/></filter>' +
+      '</defs>' +
+      '<ellipse cx="70" cy="45.5" rx="58" ry="4.5" fill="#03202f" opacity=".4" filter="url(#s1b)"/>' +
+      '<path d="M6 48 Q34 32 70 35 Q108 32 134 48 Z" fill="url(#s1g)" filter="url(#s1r)"/>' +
+      '<g fill="#7d6238" opacity=".5"><circle cx="44" cy="42" r="1.1"/><circle cx="66" cy="40" r="1"/><circle cx="95" cy="42" r="1.2"/><circle cx="112" cy="44" r=".9"/></g>' +
+      '<g stroke="url(#s1c)" stroke-linecap="round" fill="none" filter="url(#s1r)">' +
+      '<path d="M28 46 C27 38 22 33 19 26" stroke-width="6"/>' +
+      '<path d="M28 46 C30 37 34 32 36 24" stroke-width="6"/>' +
+      '<path d="M28 44 C28 36 27 29 30 21" stroke-width="5"/>' +
+      '<path d="M24 34 C21 31 19 30 16 29" stroke-width="4"/>' +
+      '<path d="M33 33 C36 30 38 30 41 28" stroke-width="4"/>' +
+      '</g>' +
+      '<g fill="#ffc2ae"><circle cx="19" cy="25" r="2.4"/><circle cx="36" cy="23" r="2.4"/><circle cx="30" cy="20" r="2.2"/><circle cx="16" cy="28.5" r="1.8"/><circle cx="41" cy="27.5" r="1.8"/></g>' +
+      '<ellipse cx="104" cy="40" rx="16" ry="8" fill="url(#s1k)" filter="url(#s1r)"/>' +
+      '<path d="M93 36 q9 -5 20 -2" stroke="#c8dae6" stroke-width="1.4" opacity=".45" fill="none"/>' +
+      '<g stroke="#2f9c63" stroke-linecap="round" fill="none"><path d="M122 46 C120 38 124 31 121 23" stroke-width="3.2"/><path d="M128 46 C130 39 126 33 129 26" stroke-width="2.8"/></g>' +
+      '<g fill="#45c07f" opacity=".9"><ellipse cx="120" cy="24" rx="2.2" ry="4" transform="rotate(-18 120 24)"/><ellipse cx="129.5" cy="27" rx="2" ry="3.6" transform="rotate(14 129.5 27)"/></g>' +
+      '<circle cx="84" cy="43" r="2.6" fill="#f2e6c8"/><path d="M84 40.6 v4.8 M81.7 41.4 l4.6 3.2 M86.3 41.4 l-4.6 3.2" stroke="#c0a87e" stroke-width=".7"/>'),
+    decoWrap(
+      '<defs>' +
+      '<radialGradient id="s2g" cx="38%" cy="18%" r="90%"><stop offset="0" stop-color="#8ea9bf"/><stop offset=".55" stop-color="#5b7386"/><stop offset="1" stop-color="#31465a"/></radialGradient>' +
+      '<radialGradient id="s2h" cx="40%" cy="20%" r="90%"><stop offset="0" stop-color="#77909f"/><stop offset="1" stop-color="#2a3d4e"/></radialGradient>' +
+      '<linearGradient id="s2s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d8bc86"/><stop offset="1" stop-color="#96794c"/></linearGradient>' +
+      '<filter id="s2r" x="-15%" y="-15%" width="130%" height="130%"><feTurbulence type="fractalNoise" baseFrequency=".14" numOctaves="2" seed="8" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="4"/></filter>' +
+      '<filter id="s2b" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="2.2"/></filter>' +
+      '</defs>' +
+      '<ellipse cx="70" cy="45.5" rx="60" ry="4.5" fill="#03202f" opacity=".42" filter="url(#s2b)"/>' +
+      '<path d="M4 48 Q40 40 70 42 Q104 40 136 48 Z" fill="url(#s2s)" filter="url(#s2r)"/>' +
+      '<ellipse cx="52" cy="31" rx="27" ry="16" fill="url(#s2g)" filter="url(#s2r)"/>' +
+      '<path d="M38 26 q6 6 4 14 M56 20 q3 8 9 12" stroke="#22333f" stroke-width="1.6" opacity=".6" fill="none"/>' +
+      '<ellipse cx="98" cy="36" rx="20" ry="11" fill="url(#s2h)" filter="url(#s2r)"/>' +
+      '<path d="M32 24 q16 -10 36 -4" stroke="#cfe4f0" stroke-width="1.6" opacity=".5" fill="none"/>' +
+      '<path d="M84 30 q12 -6 24 -2" stroke="#b9d2de" stroke-width="1.3" opacity=".4" fill="none"/>' +
+      '<g fill="#cdd8de" opacity=".8"><circle cx="45" cy="35" r="1.5"/><circle cx="50" cy="38" r="1.2"/><circle cx="41" cy="39" r="1"/><circle cx="103" cy="32" r="1.3"/><circle cx="108" cy="35" r="1"/></g>' +
+      '<g fill="#42566a"><circle cx="45" cy="35" r=".6"/><circle cx="50" cy="38" r=".5"/><circle cx="103" cy="32" r=".55"/></g>' +
+      '<path d="M70 22 l2 4.5 5 .5 -3.6 3.4 1 4.9 -4.4 -2.5 -4.4 2.5 1 -4.9 -3.6 -3.4 5 -.5 z" fill="#e2694f" opacity=".95" transform="rotate(12 70 27)"/>' +
+      '<path d="M22 44 q-2 -6 1 -10 M26 44 q2 -5 0 -9" stroke="#3f8f63" stroke-width="1.8" fill="none" stroke-linecap="round"/>'),
+    decoWrap(
+      '<defs>' +
+      '<radialGradient id="s3g" cx="50%" cy="15%" r="95%"><stop offset="0" stop-color="#e6cd9a"/><stop offset=".6" stop-color="#c0a069"/><stop offset="1" stop-color="#8a6f43"/></radialGradient>' +
+      '<linearGradient id="s3v" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#1f7347"/><stop offset="1" stop-color="#57c98b"/></linearGradient>' +
+      '<radialGradient id="s3a" cx="45%" cy="25%" r="80%"><stop offset="0" stop-color="#d8756a"/><stop offset="1" stop-color="#8f3d38"/></radialGradient>' +
+      '<filter id="s3r" x="-15%" y="-15%" width="130%" height="130%"><feTurbulence type="fractalNoise" baseFrequency=".15" numOctaves="2" seed="5" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.5"/></filter>' +
+      '<filter id="s3b" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="2.2"/></filter>' +
+      '</defs>' +
+      '<ellipse cx="70" cy="45.5" rx="58" ry="4.5" fill="#03202f" opacity=".4" filter="url(#s3b)"/>' +
+      '<path d="M6 48 Q36 36 70 38 Q106 36 134 48 Z" fill="url(#s3g)" filter="url(#s3r)"/>' +
+      '<g stroke="url(#s3v)" stroke-linecap="round" fill="none">' +
+      '<path d="M28 46 C25 36 30 26 26 14" stroke-width="3.4"/>' +
+      '<path d="M35 46 C37 36 32 28 36 17" stroke-width="3"/>' +
+      '<path d="M43 46 C41 38 46 30 43 20" stroke-width="3.2"/>' +
+      '<path d="M22 46 C20 40 23 34 20 26" stroke-width="2.6"/>' +
+      '<path d="M50 46 C52 40 49 34 52 27" stroke-width="2.4"/>' +
+      '</g>' +
+      '<ellipse cx="106" cy="40" rx="12" ry="6.5" fill="url(#s3a)" filter="url(#s3r)"/>' +
+      '<g stroke="#ff9d8a" stroke-width="2.6" stroke-linecap="round" fill="none">' +
+      '<path d="M98 38 C96 31 94 27 92 23"/><path d="M102 36 C101 29 100 25 99 20"/>' +
+      '<path d="M107 35 C107 28 107 24 107 19"/><path d="M112 36 C113 29 114 25 116 21"/>' +
+      '<path d="M116 39 C118 33 120 29 123 25"/>' +
+      '</g>' +
+      '<g fill="#ffc9b8"><circle cx="92" cy="22.5" r="1.6"/><circle cx="99" cy="19.5" r="1.6"/><circle cx="107" cy="18.5" r="1.6"/><circle cx="116.5" cy="20.5" r="1.6"/><circle cx="123.5" cy="24.5" r="1.6"/></g>' +
+      '<g fill="#7d6238" opacity=".5"><circle cx="64" cy="42" r="1.1"/><circle cx="78" cy="44" r="1"/><circle cx="58" cy="45" r=".9"/></g>')
+  ],
+  [ /* 薄明帯: 風化した巨岩 / 岩板とカイメン / 沈没船の錨 */
+    decoWrap(
+      '<defs>' +
+      '<radialGradient id="m1g" cx="36%" cy="16%" r="95%"><stop offset="0" stop-color="#6d8296"/><stop offset=".55" stop-color="#3c5064"/><stop offset="1" stop-color="#233648"/></radialGradient>' +
+      '<linearGradient id="m1s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5f6f7d"/><stop offset="1" stop-color="#37444f"/></linearGradient>' +
+      '<filter id="m1r" x="-15%" y="-15%" width="130%" height="130%"><feTurbulence type="fractalNoise" baseFrequency=".13" numOctaves="2" seed="13" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="4"/></filter>' +
+      '<filter id="m1b" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="2.4"/></filter>' +
+      '</defs>' +
+      '<ellipse cx="70" cy="45.5" rx="60" ry="4.5" fill="#010d16" opacity=".55" filter="url(#m1b)"/>' +
+      '<path d="M4 48 Q40 41 70 43 Q104 41 136 48 Z" fill="url(#m1s)" filter="url(#m1r)"/>' +
+      '<g fill="none" stroke="#2c4157" opacity=".85" stroke-width="2" stroke-linecap="round">' +
+      '<path d="M98 42 C98 30 94 22 92 14 M98 42 C102 30 106 24 110 16 M98 40 C99 30 101 22 100 14"/>' +
+      '<path d="M95 30 q-4 -3 -7 -3 M103 28 q4 -4 8 -5 M98 22 q-3 -3 -6 -4 M101 20 q3 -2 6 -2"/>' +
+      '</g>' +
+      '<ellipse cx="46" cy="32" rx="26" ry="15" fill="url(#m1g)" filter="url(#m1r)"/>' +
+      '<path d="M34 26 q5 7 3 14 M52 22 q4 7 8 11" stroke="#15242f" stroke-width="1.5" opacity=".65" fill="none"/>' +
+      '<path d="M26 26 q14 -9 34 -5" stroke="#9db4c8" stroke-width="1.4" opacity=".35" fill="none"/>' +
+      '<ellipse cx="114" cy="41" rx="14" ry="7" fill="url(#m1g)" filter="url(#m1r)"/>' +
+      '<g fill="#8fa4b4" opacity=".6"><circle cx="40" cy="36" r="1.2"/><circle cx="45" cy="39" r="1"/><circle cx="52" cy="35" r=".9"/></g>'),
+    decoWrap(
+      '<defs>' +
+      '<linearGradient id="m2g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5c7488"/><stop offset="1" stop-color="#2b3e4f"/></linearGradient>' +
+      '<linearGradient id="m2t" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#37473c"/><stop offset="1" stop-color="#5c6f5e"/></linearGradient>' +
+      '<linearGradient id="m2s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5f6f7d"/><stop offset="1" stop-color="#37444f"/></linearGradient>' +
+      '<filter id="m2r" x="-15%" y="-15%" width="130%" height="130%"><feTurbulence type="fractalNoise" baseFrequency=".12" numOctaves="2" seed="17" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.5"/></filter>' +
+      '<filter id="m2b" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="2.4"/></filter>' +
+      '</defs>' +
+      '<ellipse cx="70" cy="45.5" rx="60" ry="4.5" fill="#010d16" opacity=".55" filter="url(#m2b)"/>' +
+      '<path d="M4 48 Q40 41 70 43 Q104 41 136 48 Z" fill="url(#m2s)" filter="url(#m2r)"/>' +
+      '<g filter="url(#m2r)">' +
+      '<path d="M18 42 L60 35 L62 41 L20 48 Z" fill="url(#m2g)"/>' +
+      '<path d="M24 35 L58 30 L60 35 L26 40 Z" fill="url(#m2g)" opacity=".9"/>' +
+      '<path d="M32 28 L54 25 L56 30 L34 33 Z" fill="url(#m2g)" opacity=".8"/>' +
+      '</g>' +
+      '<path d="M20 41 q20 -4 40 -6" stroke="#8fa8ba" stroke-width="1.2" opacity=".35" fill="none"/>' +
+      '<g filter="url(#m2r)">' +
+      '<path d="M96 44 C95 34 97 26 96 20 L104 20 C103 27 105 35 104 44 Z" fill="url(#m2t)"/>' +
+      '<path d="M110 44 C109 37 111 31 110 26 L117 26 C116 32 118 38 117 44 Z" fill="url(#m2t)" opacity=".9"/>' +
+      '</g>' +
+      '<ellipse cx="100" cy="20" rx="4" ry="1.8" fill="#1c2822"/>' +
+      '<ellipse cx="113.5" cy="26" rx="3.4" ry="1.6" fill="#1c2822"/>' +
+      '<g stroke="#7d95a8" stroke-width="1.1" fill="none" opacity=".7" stroke-linecap="round">' +
+      '<path d="M44 27 q-3 -5 -7 -6 M44 27 q1 -6 -1 -9 M44 27 q4 -4 8 -5 M44 27 q5 1 8 4"/>' +
+      '</g>'),
+    decoWrap(
+      '<defs>' +
+      '<linearGradient id="m3s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#68727c"/><stop offset="1" stop-color="#3d4750"/></linearGradient>' +
+      '<linearGradient id="m3a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2c3e50"/><stop offset="1" stop-color="#141f2a"/></linearGradient>' +
+      '<filter id="m3r" x="-15%" y="-15%" width="130%" height="130%"><feTurbulence type="fractalNoise" baseFrequency=".14" numOctaves="2" seed="23" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3"/></filter>' +
+      '<filter id="m3b" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="2.4"/></filter>' +
+      '</defs>' +
+      '<ellipse cx="70" cy="45.5" rx="60" ry="4.5" fill="#010d16" opacity=".55" filter="url(#m3b)"/>' +
+      '<path d="M4 48 Q40 40 70 42 Q104 40 136 48 Z" fill="url(#m3s)" filter="url(#m3r)"/>' +
+      '<g filter="url(#m3r)">' +
+      '<path d="M62 12 L66 12 L66 34 L62 34 Z" fill="url(#m3a)"/>' +
+      '<path d="M50 16 L78 16 L78 20 L50 20 Z" fill="url(#m3a)"/>' +
+      '<path d="M46 30 Q64 46 82 30 L78 26 Q64 38 50 26 Z" fill="url(#m3a)"/>' +
+      '<path d="M44 32 L50 24 L54 30 Z" fill="url(#m3a)"/>' +
+      '<path d="M84 32 L78 24 L74 30 Z" fill="url(#m3a)"/>' +
+      '</g>' +
+      '<circle cx="64" cy="9.5" r="3.2" fill="none" stroke="#2c3e50" stroke-width="2.2"/>' +
+      '<g fill="#5a4030" opacity=".75"><circle cx="63" cy="22" r="1.2"/><circle cx="66" cy="28" r="1"/><circle cx="53" cy="18" r=".9"/><circle cx="76" cy="27" r="1.1"/></g>' +
+      '<g fill="none" stroke="#22303c" stroke-width="1.8" opacity=".8">' +
+      '<ellipse cx="86" cy="12" rx="2.4" ry="3.4"/><ellipse cx="91" cy="8" rx="2.4" ry="3.4"/>' +
+      '</g>' +
+      '<g fill="#4a545e" opacity=".8"><ellipse cx="104" cy="42" rx="10" ry="4"/><ellipse cx="30" cy="43" rx="8" ry="3.4"/></g>'),
+  ],
+  [ /* 深海: 黒煙チムニー / 玄武岩と発光クリスタル / 裂け目とクジラの骨 */
+    decoWrap(
+      '<defs>' +
+      '<linearGradient id="d1g" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#10181f"/><stop offset=".5" stop-color="#31414f"/><stop offset="1" stop-color="#0d141b"/></linearGradient>' +
+      '<radialGradient id="d1o" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffb066"/><stop offset="1" stop-color="#ffb066" stop-opacity="0"/></radialGradient>' +
+      '<linearGradient id="d1s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#232e3a"/><stop offset="1" stop-color="#0c1219"/></linearGradient>' +
+      '<filter id="d1r" x="-15%" y="-15%" width="130%" height="130%"><feTurbulence type="fractalNoise" baseFrequency=".13" numOctaves="2" seed="21" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="4"/></filter>' +
+      '<filter id="d1b" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="2.6"/></filter>' +
+      '</defs>' +
+      '<ellipse cx="70" cy="45.5" rx="60" ry="4.5" fill="#000" opacity=".6" filter="url(#d1b)"/>' +
+      '<path d="M4 48 Q40 41 70 43 Q104 41 136 48 Z" fill="url(#d1s)" filter="url(#d1r)"/>' +
+      '<path d="M62 10 C60 4 64 0 62 -6" stroke="#4a5763" stroke-width="7" fill="none" stroke-linecap="round" filter="url(#d1b)" opacity=".4"><animate attributeName="opacity" values=".2;.45;.2" dur="4.2s" repeatCount="indefinite"/></path>' +
+      '<path d="M54 46 L60 16 Q61 12 64 12 Q67 12 68 16 L74 46 Z" fill="url(#d1g)" filter="url(#d1r)"/>' +
+      '<path d="M92 46 L96 28 Q97 25 99 25 Q101 25 102 28 L106 46 Z" fill="url(#d1g)" filter="url(#d1r)"/>' +
+      '<circle cx="64" cy="12" r="8" fill="url(#d1o)" opacity=".7"><animate attributeName="opacity" values=".4;.85;.4" dur="3.2s" repeatCount="indefinite"/></circle>' +
+      '<ellipse cx="64" cy="13" rx="4" ry="1.8" fill="#05090d"/>' +
+      '<circle cx="64" cy="13" r="2" fill="#ffd08a" opacity=".85"><animate attributeName="opacity" values=".5;1;.5" dur="3.2s" repeatCount="indefinite"/></circle>' +
+      '<circle cx="99" cy="25" r="4.5" fill="url(#d1o)" opacity=".5"><animate attributeName="opacity" values=".3;.6;.3" dur="4s" repeatCount="indefinite"/></circle>' +
+      '<ellipse cx="99" cy="25.5" rx="2.6" ry="1.2" fill="#05090d"/>' +
+      '<g fill="#2c3a48" opacity=".9"><ellipse cx="26" cy="42" rx="14" ry="5.5"/><ellipse cx="120" cy="43" rx="12" ry="4.6"/></g>'),
+    decoWrap(
+      '<defs>' +
+      '<radialGradient id="d2g" cx="38%" cy="18%" r="95%"><stop offset="0" stop-color="#2b3a49"/><stop offset="1" stop-color="#0f1822"/></radialGradient>' +
+      '<linearGradient id="d2c" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#3fc9e0"/><stop offset="1" stop-color="#c9fbff"/></linearGradient>' +
+      '<linearGradient id="d2s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#232e3a"/><stop offset="1" stop-color="#0c1219"/></linearGradient>' +
+      '<filter id="d2r" x="-15%" y="-15%" width="130%" height="130%"><feTurbulence type="fractalNoise" baseFrequency=".12" numOctaves="2" seed="29" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="4"/></filter>' +
+      '<filter id="d2b" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="2.6"/></filter>' +
+      '</defs>' +
+      '<ellipse cx="70" cy="45.5" rx="60" ry="4.5" fill="#000" opacity=".6" filter="url(#d2b)"/>' +
+      '<path d="M4 48 Q40 41 70 43 Q104 41 136 48 Z" fill="url(#d2s)" filter="url(#d2r)"/>' +
+      '<ellipse cx="42" cy="34" rx="24" ry="13" fill="url(#d2g)" filter="url(#d2r)"/>' +
+      '<ellipse cx="66" cy="39" rx="18" ry="9" fill="url(#d2g)" filter="url(#d2r)" opacity=".9"/>' +
+      '<path d="M26 28 q12 -8 28 -4" stroke="#54718a" stroke-width="1.3" opacity=".4" fill="none"/>' +
+      '<circle cx="106" cy="30" r="11" fill="#7ff3ff" opacity=".18" filter="url(#d2b)"><animate attributeName="opacity" values=".1;.26;.1" dur="3.6s" repeatCount="indefinite"/></circle>' +
+      '<g filter="url(#d2r)">' +
+      '<path d="M98 42 L102 22 L107 42 Z" fill="url(#d2c)"/>' +
+      '<path d="M107 42 L112 28 L116 42 Z" fill="url(#d2c)" opacity=".9"/>' +
+      '<path d="M92 43 L94 31 L99 43 Z" fill="url(#d2c)" opacity=".8"/>' +
+      '</g>' +
+      '<path d="M101 26 L102.5 38 M111 31 L112.5 40" stroke="#eafeff" stroke-width=".8" opacity=".8"/>' +
+      '<g fill="#6fe8ff"><circle cx="90" cy="26" r=".9" opacity=".7"/><circle cx="120" cy="24" r=".8" opacity=".5"/><circle cx="116" cy="35" r=".7" opacity=".6"/></g>'),
+    decoWrap(
+      '<defs>' +
+      '<linearGradient id="d3o" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9c50"/><stop offset="1" stop-color="#c24a1e"/></linearGradient>' +
+      '<linearGradient id="d3s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#232e3a"/><stop offset="1" stop-color="#0c1219"/></linearGradient>' +
+      '<filter id="d3r" x="-15%" y="-15%" width="130%" height="130%"><feTurbulence type="fractalNoise" baseFrequency=".14" numOctaves="2" seed="31" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.5"/></filter>' +
+      '<filter id="d3b" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="2.4"/></filter>' +
+      '</defs>' +
+      '<ellipse cx="70" cy="45.5" rx="60" ry="4.5" fill="#000" opacity=".6" filter="url(#d3b)"/>' +
+      '<path d="M4 48 Q40 41 70 43 Q104 41 136 48 Z" fill="url(#d3s)" filter="url(#d3r)"/>' +
+      '<path d="M26 44 L44 40 L60 43 L78 39 L96 44 L78 43 L58 46 L40 44 Z" fill="url(#d3o)" filter="url(#d3b)" opacity=".7"><animate attributeName="opacity" values=".45;.8;.45" dur="3.8s" repeatCount="indefinite"/></path>' +
+      '<path d="M28 44 L44 41 L60 43.5 L78 40 L94 44 L78 43.5 L58 45.5 L42 44 Z" fill="#ffd9a0" opacity=".55"><animate attributeName="opacity" values=".3;.65;.3" dur="3.8s" repeatCount="indefinite"/></path>' +
+      '<g stroke="#b9c4cc" stroke-width="2.2" opacity=".55" fill="none" stroke-linecap="round" filter="url(#d3r)">' +
+      '<path d="M98 46 C96 30 104 20 114 16"/>' +
+      '<path d="M106 46 C105 32 112 24 120 20"/>' +
+      '<path d="M114 46 C114 34 120 28 126 25"/>' +
+      '</g>' +
+      '<ellipse cx="124" cy="44" rx="8" ry="3" fill="#8f9aa4" opacity=".5" filter="url(#d3r)"/>' +
+      '<g fill="#2c3a48" opacity=".9"><ellipse cx="18" cy="43" rx="10" ry="4"/></g>'),
+  ]
+];
+
+/* ---------- 状態 ---------- */
+const holes = [];
+let running = false;
+let score = 0;
+let combo = 0;
+let lastHitAt = 0;
+let stunned = false;
+let stunTimer = null;
+let comboTimer = null;
+let spawnTimer = null;
+let rafId = 0;
+let runStart = 0;
+let zoneIdx = -1;
+let zoneProg = 0;
+let depth = 0;
+
+const $ = id => document.getElementById(id);
+const SPRITE = k => 'assets/sprites/' + k + '.png';
+
+/* ---------- 効果音 (WebAudio) ---------- */
+let ac = null;
+function sfxInit() {
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') ac.resume();
+  } catch (e) { /* 音なしで続行 */ }
+}
+function tone(f0, f1, dur, type, vol, delay) {
+  if (!ac) return;
+  const t = ac.currentTime + (delay || 0);
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(f0, t);
+  o.frequency.exponentialRampToValueAtTime(Math.max(f1, 1), t + dur);
+  g.gain.setValueAtTime(vol, t);
+  g.gain.exponentialRampToValueAtTime(.001, t + dur);
+  o.connect(g).connect(ac.destination);
+  o.start(t); o.stop(t + dur + .02);
+}
+function sfx(kind) {
+  if (!ac) return;
+  if (kind === 'pop') tone(620, 190, .09, 'triangle', .18);
+  else if (kind === 'rare') { tone(880, 880, .07, 'square', .1); tone(1320, 1320, .09, 'square', .1, .08); }
+  else if (kind === 'over') tone(300, 52, .55, 'sawtooth', .2);
+  else if (kind === 'clear') { tone(660, 660, .12, 'triangle', .14); tone(830, 830, .12, 'triangle', .14, .13); tone(990, 990, .22, 'triangle', .14, .26); }
+  else if (kind === 'zone') { tone(420, 640, .16, 'sine', .12); tone(640, 640, .2, 'sine', .08, .16); }
+  else if (kind === 'shock') { tone(150, 90, .3, 'square', .22); tone(2200, 900, .12, 'sawtooth', .06); }
+}
+
+/* ---------- 盤面 ---------- */
+function buildBoard() {
+  const board = $('board');
+  for (let i = 0; i < 9; i++) {
+    const cell = document.createElement('div');
+    cell.className = 'hole';
+    cell.innerHTML = '<div class="pop"><button class="sprite" type="button" aria-label="いきもの"></button></div><div class="deco"></div>';
+    board.appendChild(cell);
+    const btn = cell.querySelector('.sprite');
+    btn.addEventListener('pointerdown', e => { e.preventDefault(); onWhack(i); });
+    btn.addEventListener('click', () => onWhack(i));
+    holes.push({ i, el: cell, btn, deco: cell.querySelector('.deco'), state: 'empty', key: null, timer: null });
+  }
+  setDecos(0);
+}
+function setDecos(setIdx) {
+  holes.forEach(h => { h.deco.innerHTML = DECO_SETS[setIdx][h.i % 3]; });
+}
+
+function weightedPick(table) {
+  let sum = 0;
+  for (const [, w] of table) sum += w;
+  let r = Math.random() * sum;
+  for (const [k, w] of table) { r -= w; if (r <= 0) return k; }
+  return table[table.length - 1][0];
+}
+function pickCreature() {
+  const z = ZONES[zoneIdx];
+  if (Math.random() < z.pDanger + zoneProg * .04) return 'chinanago';
+  return weightedPick(z.table);
+}
+const lerp = (a, b, t) => a + (b - a) * t;
+
+function spawnTick() {
+  if (!running) return;
+  const free = holes.filter(h => h.state === 'empty');
+  if (free.length) spawnAt(free[(Math.random() * free.length) | 0].i, pickCreature());
+  if (zoneIdx >= 2 && Math.random() < .3) {
+    const free2 = holes.filter(h => h.state === 'empty');
+    if (free2.length) spawnAt(free2[(Math.random() * free2.length) | 0].i, pickCreature());
+  }
+  const z = ZONES[zoneIdx];
+  spawnTimer = setTimeout(spawnTick, lerp(z.spawnIv[0], z.spawnIv[1], zoneProg));
+}
+
+function spawnAt(i, key) {
+  const h = holes[i];
+  const c = CREATURES[key];
+  h.state = 'up';
+  h.key = key;
+  h.btn.innerHTML = '<img src="' + SPRITE(key) + '" alt="">';
+  h.btn.style.width = (c.size || 82) + '%';
+  h.btn.setAttribute('aria-label', c.name);
+  h.btn.classList.remove('hit');
+  void h.btn.offsetWidth; /* transition を確実にリスタート */
+  h.btn.classList.add('up');
+  const z = ZONES[Math.max(0, zoneIdx)];
+  const vis = lerp(z.visIv[0], z.visIv[1], zoneProg) * (c.vis || 1) + (key === 'chinanago' ? 250 : 0);
+  clearTimeout(h.timer);
+  h.timer = setTimeout(() => {
+    if (h.state !== 'up') return;
+    const cc = CREATURES[h.key];
+    if (running && !cc.danger && !cc.shock) onMiss(h);  // 食べ物を逃した = 深度ペナルティ
+    retract(i);
+  }, vis);
+}
+
+function retract(i) {
+  const h = holes[i];
+  h.state = 'down';
+  h.btn.classList.remove('up');
+  clearTimeout(h.timer);
+  setTimeout(() => { if (h.state === 'down') h.state = 'empty'; }, 180);
+}
+
+function onWhack(i) {
+  const h = holes[i];
+  if (!running || stunned || h.state !== 'up') return;
+  if (h.key === 'chinanago') { gameOver(); return; }
+  const c = CREATURES[h.key];
+  h.state = 'hit';
+  if (c.shock) {
+    doShock(h);
+    return;
+  }
+  const now = performance.now();
+  combo = (now - lastHitAt < 1200) ? combo + 1 : 1;
+  lastHitAt = now;
+  const bonus = Math.min((combo - 1) * 2, 20);
+  score += c.pts + bonus;
+  updateScore();
+  if (combo >= 2) showCombo();
+  depth += DEPTH_FLAT + Math.round(c.pts * DEPTH_K);   // 叩くほど深くもぐる
+  updateDepth();
+  floatText(h.el, '+' + (c.pts + bonus), c.pts >= 40);
+  burstAt(h.el, c.pts >= 40 ? '#9fe8ff' : '');
+  sfx(c.pts >= 40 ? 'rare' : 'pop');
+  h.btn.classList.add('hit');
+  clearTimeout(h.timer);
+  setTimeout(() => { h.state = 'down'; retract(i); }, 110);
+}
+
+function doShock(h) {
+  combo = 0;
+  stunned = true;
+  document.body.classList.add('shocked');
+  floatText(h.el, 'ビリビリ！', false, true);
+  burstAt(h.el, '#ffe95c');
+  sfx('shock');
+  h.btn.classList.add('hit');
+  clearTimeout(h.timer);
+  setTimeout(() => { h.state = 'down'; retract(h.i); }, 110);
+  clearTimeout(stunTimer);
+  stunTimer = setTimeout(() => {
+    stunned = false;
+    document.body.classList.remove('shocked');
+  }, 1400);
+}
+
+function showCombo() {
+  const el = $('combo');
+  el.textContent = 'COMBO ×' + combo;
+  el.classList.remove('show');
+  void el.offsetWidth;
+  el.classList.add('show');
+  clearTimeout(comboTimer);
+  comboTimer = setTimeout(() => el.classList.remove('show'), 1300);
+}
+
+function burstAt(cell, color) {
+  const b = document.createElement('span');
+  b.className = 'burst';
+  if (color) b.style.borderColor = color;
+  cell.appendChild(b);
+  b.addEventListener('animationend', () => b.remove());
+}
+
+function onMiss(h) {
+  combo = 0;
+  depth = Math.max(0, depth - MISS_PEN);
+  updateDepth();
+  floatText(h.el, '−' + MISS_PEN + 'm', false, false, true);
+}
+
+function floatText(cell, txt, rare, zapTxt, miss) {
+  const s = document.createElement('span');
+  s.className = 'float' + (rare ? ' rare' : '') + (zapTxt ? ' zap-txt' : '') + (miss ? ' miss' : '');
+  s.textContent = txt;
+  cell.appendChild(s);
+  s.addEventListener('animationend', () => s.remove());
+}
+
+/* ---------- 制限時間ループ ---------- */
+function loop(now) {
+  if (!running) return;
+  const remain = TIME_LIMIT - (now - runStart) / 1000;
+  if (remain <= 0) { $('timebar').style.width = '0%'; failTimeUp(); return; }
+  const bar = $('timebar');
+  bar.style.width = (remain / TIME_LIMIT * 100) + '%';
+  bar.classList.toggle('low', remain <= 10);
+  rafId = requestAnimationFrame(loop);
+}
+
+/* ---------- 潜航(深度)管理 ---------- */
+function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+
+function updateDepth() {
+  depth = clamp(depth, 0, GOAL_DEPTH);
+  let z = 0;
+  for (let k = 0; k < ZONES.length; k++) if (depth >= ZONES[k].d0) z = k;
+  if (z !== zoneIdx) enterZone(z, z > zoneIdx);   // 深く潜ったときだけバナー
+  const zz = ZONES[z];
+  zoneProg = clamp((depth - zz.d0) / (zz.d1 - zz.d0), 0, 1);
+  $('depth').textContent = Math.round(depth).toLocaleString();
+  if (running && depth >= GOAL_DEPTH) reachBottom();
+}
+
+function enterZone(z, announce) {
+  zoneIdx = z;
+  document.body.dataset.zone = z;
+  document.querySelectorAll('.bg').forEach((b, i) => b.classList.toggle('active', i === z));
+  setDecos(ZONES[z].deco);
+  $('zone-label').textContent = ZONES[z].name;
+  if (!announce) return;
+  const banner = $('zone-banner');
+  $('zb-depth').textContent = z === 0 ? '潜航開始' : '水深 ' + ZONES[z].d0.toLocaleString() + 'm 突破';
+  $('zb-name').textContent = ZONES[z].name + ' — ' + ZONES[z].sub;
+  banner.classList.remove('show');
+  void banner.offsetWidth;
+  banner.classList.add('show');
+  if (z > 0) sfx('zone');
+}
+
+/* ---------- 進行 ---------- */
+function updateScore() { $('score').textContent = score; }
+function loadBest() { return +(localStorage.getItem(BEST_KEY) || 0); }
+
+function stopAll() {
+  clearTimeout(spawnTimer);
+  cancelAnimationFrame(rafId);
+  holes.forEach(h => clearTimeout(h.timer));
+}
+
+function startGame() {
+  sfxInit();
+  score = 0; combo = 0; lastHitAt = 0; depth = 0;
+  stunned = false;
+  document.body.classList.remove('shocked', 'danger');
+  updateScore();
+  holes.forEach(h => {
+    clearTimeout(h.timer);
+    h.state = 'empty';
+    h.key = null;
+    h.btn.classList.remove('up', 'hit');
+  });
+  $('title').classList.add('hidden');
+  $('zukan').classList.add('hidden');
+  $('result').classList.add('hidden');
+  $('game').classList.remove('shake');
+  const bar = $('timebar');
+  bar.classList.remove('low');
+  bar.style.width = '100%';
+  stopAll();
+  zoneIdx = -1;
+  running = true;
+  runStart = performance.now();
+  updateDepth();                     // 陽光帯へ突入(バナー表示)
+  rafId = requestAnimationFrame(loop);
+  spawnTimer = setTimeout(spawnTick, 600);
+}
+
+function gameOver() {                 // チンアナゴを叩いた
+  running = false;
+  stopAll();
+  sfx('over');
+  document.body.classList.add('danger');
+  $('game').classList.add('shake');
+  setTimeout(() => showResult('over'), 950);
+}
+
+function failTimeUp() {               // 時間切れ = 力尽きて浮上
+  running = false;
+  stopAll();
+  holes.forEach(h => { if (h.state === 'up') retract(h.i); });
+  sfx('over');
+  setTimeout(() => showResult('fail'), 700);
+}
+
+function reachBottom() {              // 6,500m 到達 = クリア
+  running = false;
+  stopAll();
+  holes.forEach(h => { if (h.state === 'up') retract(h.i); });
+  sfx('clear');
+  setTimeout(() => showResult('clear'), 600);
+}
+
+function showResult(kind) {
+  document.body.classList.remove('danger');
+  $('game').classList.remove('shake');
+  const prevBest = loadBest();
+  const newRec = score > prevBest;
+  if (newRec) localStorage.setItem(BEST_KEY, score);
+  $('best').textContent = Math.max(prevBest, score);
+  const reached = Math.round(depth);
+  const zName = ZONES[Math.max(0, zoneIdx)].name;
+  const t = $('r-title');
+  if (kind === 'clear') {
+    t.textContent = 'ミッション コンプリート！'; t.className = 'clear';
+    $('r-icon').innerHTML = '<img src="' + SPRITE('ryuguu') + '" alt="">';
+    $('r-msg').textContent = '海溝の底に とうたつ！ 超深海の ヌシが きみを みとめた！';
+    $('r-depth').textContent = '到達水深 6,500m ・ 制覇！';
+  } else if (kind === 'fail') {
+    t.textContent = '力つきて 浮上…'; t.className = 'fail';
+    $('r-icon').innerHTML = '<img src="' + SPRITE('manbou') + '" alt="">';
+    $('r-msg').textContent = 'タイムアップ！ 海溝の底には とどかなかった…';
+    $('r-depth').textContent = '到達水深 ' + reached.toLocaleString() + 'm（' + zName + '）';
+  } else {
+    t.textContent = 'GAME OVER'; t.className = 'over';
+    $('r-icon').innerHTML = '<img src="' + SPRITE('chinanago') + '" alt="">';
+    $('r-msg').textContent = 'チンアナゴを たたいてしまった…';
+    $('r-depth').textContent = '到達水深 ' + reached.toLocaleString() + 'm（' + zName + '）';
+  }
+  $('r-score').textContent = score;
+  $('r-best').textContent = newRec ? 'ベスト記録 こうしん！' : 'ベスト: ' + Math.max(prevBest, score);
+  $('result').classList.remove('hidden');
+}
+
+function showTitle() {
+  stopAll();
+  running = false;
+  $('result').classList.add('hidden');
+  $('zukan').classList.add('hidden');
+  $('title').classList.remove('hidden');
+}
+
+/* ---------- ずかん ---------- */
+function buildZukan() {
+  const body = $('zk-body');
+  const seen = new Set();
+  let html = '';
+  ZONES.forEach(z => {
+    const keys = z.table.map(([k]) => k).filter(k => !seen.has(k));
+    keys.forEach(k => seen.add(k));
+    html += '<div class="zk-zone">' + z.name + '<small>' + z.sub + '・' +
+      z.d0.toLocaleString() + '〜' + z.d1.toLocaleString() + 'm</small></div><div class="zk-grid">';
+    keys.forEach(k => {
+      const c = CREATURES[k];
+      html += '<div class="zk-card' + (c.shock ? ' zap-card' : '') + '">' +
+        '<img src="' + SPRITE(k) + '" alt="" loading="lazy"><div>' + c.name + '</div>' +
+        '<div class="pts">' + (c.shock ? '感電注意' : '+' + c.pts) + '</div></div>';
+    });
+    html += '</div>';
+  });
+  html += '<div class="zk-danger"><img src="' + SPRITE('chinanago') + '" alt="">' +
+    '<span><b>チンアナゴ</b>（全ゾーンに出現）<br>たたくと その瞬間に GAME OVER。ぜったいに ふれるな。</span></div>';
+  body.innerHTML = html;
+}
+
+/* ---------- 環境エフェクト ---------- */
+function buildBubbles() {
+  for (let i = 0; i < 12; i++) {
+    const b = document.createElement('div');
+    b.className = 'bubble';
+    const size = 5 + Math.random() * 13;
+    b.style.width = b.style.height = size.toFixed(1) + 'px';
+    b.style.left = (Math.random() * 100).toFixed(1) + '%';
+    const dur = 7 + Math.random() * 8;
+    b.style.animationDuration = dur.toFixed(1) + 's';
+    b.style.animationDelay = (-Math.random() * dur).toFixed(1) + 's';
+    document.body.appendChild(b);
+  }
+  for (let i = 0; i < 18; i++) {
+    const p = document.createElement('div');
+    p.className = 'plank';
+    p.style.left = (Math.random() * 100).toFixed(1) + '%';
+    p.style.top = (Math.random() * 100).toFixed(1) + '%';
+    const dur = 18 + Math.random() * 20;
+    p.style.animationDuration = dur.toFixed(1) + 's';
+    p.style.animationDelay = (-Math.random() * dur).toFixed(1) + 's';
+    document.body.appendChild(p);
+  }
+  for (let i = 0; i < 26; i++) {
+    const s = document.createElement('div');
+    s.className = 'snow';
+    const size = 1.2 + Math.random() * 1.8;
+    s.style.width = s.style.height = size.toFixed(1) + 'px';
+    s.style.left = (Math.random() * 100).toFixed(1) + '%';
+    const dur = 13 + Math.random() * 17;
+    s.style.animationDuration = dur.toFixed(1) + 's';
+    s.style.animationDelay = (-Math.random() * dur).toFixed(1) + 's';
+    document.body.appendChild(s);
+  }
+}
+
+/* ---------- 初期化 ---------- */
+function preload() {
+  return Promise.all(Object.keys(CREATURES).map(k => new Promise(res => {
+    const im = new Image();
+    im.onload = im.onerror = () => res();
+    im.src = SPRITE(k);
+  })));
+}
+
+buildBoard();
+buildZukan();
+buildBubbles();
+$('warn-img').src = SPRITE('chinanago');
+$('best').textContent = loadBest();
+$('btn-start').addEventListener('click', startGame);
+$('btn-retry').addEventListener('click', startGame);
+$('btn-title').addEventListener('click', showTitle);
+$('btn-zukan').addEventListener('click', () => { $('title').classList.add('hidden'); $('zukan').classList.remove('hidden'); });
+$('btn-zukan-close').addEventListener('click', () => { $('zukan').classList.add('hidden'); $('title').classList.remove('hidden'); });
+document.addEventListener('contextmenu', e => e.preventDefault());
+preload().then(() => {
+  const b = $('btn-start');
+  b.disabled = false;
+  b.textContent = 'せんこう かいし';
+});
+</script>
+</body>
+</html>

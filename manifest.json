@@ -1,0 +1,16 @@
+{
+  "name": "うみたたき！ 〜バトル図鑑・深海遠征〜",
+  "short_name": "うみたたき！",
+  "description": "海のいきものを たたいて 水深6,500mの海溝の底をめざせ。チンアナゴにはふれるな！",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0a3a5a",
+  "theme_color": "#0a3a5a",
+  "icons": [
+    { "src": "assets/icon-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
